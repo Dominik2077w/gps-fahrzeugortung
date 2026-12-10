@@ -1,19 +1,32 @@
 import { Satellite } from "../components/Satellite";
 import type { Scene } from "../engine/steps";
 import { easeInOut, useOneShot } from "../engine/tween";
+import { useStage } from "../engine/useStage";
 import { add, mul, sphereWire, splitRuns, unit, v3, view } from "../space3d";
 import { bigType, C, F, H, W } from "../tokens";
 
 const chapters = ["Einstieg", "Funktionsprinzip", "Technische Umsetzung"];
 
-export const agendaScene: Scene<Record<string, never>> = {
+type AgendaState = { expand: number };
+
+export const agendaScene: Scene<AgendaState> = {
   id: "agenda",
   title: "Ablauf",
-  base: {},
+  base: { expand: 0 },
   steps: [
     {
-      label: "三部分目录，下一拍进入汽车开场",
+      label: "目录页：GNSS",
       speak: "Nach dem Einstieg schauen wir uns an, wie GPS funktioniert und wie es technisch umgesetzt wird.",
+    },
+    {
+      label: "GNSS 展开为全称",
+      patch: { expand: 1 },
+      dur: 1700,
+    },
+    {
+      label: "全称收回为 GNSS",
+      patch: { expand: 0 },
+      dur: 1700,
     },
   ],
 };
@@ -30,8 +43,11 @@ const satellite = camera.to(orbit[103]);
 const surfaceDirection = add(add(mul(camera.right, 0.48), mul(camera.up, 0.52)), mul(camera.eye, 0.65));
 const receiver = camera.to(mul(unit(surfaceDirection), globeRadius));
 
-export function Agenda({ replay }: { replay: number }) {
+export function Agenda({ step, replay }: { step: number; replay: number }) {
+  const s = useStage(agendaScene, step, replay);
   const signal = easeInOut(useOneShot(replay, 1100));
+  const expansion = Math.max(0, Math.min(1, s.expand));
+  const words = ["Global", "Navigation", "Satellite", "System"];
 
   return (
     <section aria-labelledby="agenda-title" style={{ position: "absolute", inset: 0 }}>
@@ -41,8 +57,34 @@ export function Agenda({ replay }: { replay: number }) {
           aria-label="GNSS — Global Navigation Satellite System"
           style={{ ...bigType, position: "relative", height: 110, margin: "0 0 8px", display: "flex", alignItems: "center" }}
         >
-          <span className="agenda-gnss-short" aria-hidden="true">GNSS</span>
-          <span className="agenda-gnss-full" aria-hidden="true">Global Navigation Satellite System</span>
+          <span
+            className="agenda-gnss-short"
+            aria-hidden="true"
+            style={{
+              opacity: 1 - expansion,
+              transform: `translateX(${16 * expansion}px) scale(${1 - 0.08 * expansion})`,
+              filter: `blur(${3 * expansion}px)`,
+            }}
+          >
+            GNSS
+          </span>
+          <span className="agenda-gnss-full" aria-hidden="true">
+            {words.map((word, index) => {
+              const wordProgress = Math.max(0, Math.min(1, (expansion - index * 0.16) / 0.28));
+              return (
+                <span
+                  key={word}
+                  style={{
+                    opacity: wordProgress,
+                    transform: `translateY(${14 * (1 - wordProgress)}px) scale(${0.94 + 0.06 * wordProgress})`,
+                    filter: `blur(${3 * (1 - wordProgress)}px)`,
+                  }}
+                >
+                  {word}
+                </span>
+              );
+            })}
+          </span>
         </h1>
         <p id="agenda-label" style={{ margin: "0 0 9px", fontSize: 18, color: C.ink2 }}>
           Ablauf
@@ -109,35 +151,21 @@ export function Agenda({ replay }: { replay: number }) {
           position: absolute;
           left: 0;
           white-space: nowrap;
-          animation-duration: 8s;
-          animation-timing-function: ease-in-out;
-          animation-iteration-count: infinite;
+          will-change: opacity, transform, filter;
         }
         .agenda-gnss-short {
           font-size: 92px;
           line-height: 1;
-          animation-name: agenda-gnss-short;
         }
         .agenda-gnss-full {
+          display: flex;
+          gap: 0.25em;
           font-size: 25px;
           line-height: 1.2;
           letter-spacing: -0.02em;
-          animation-name: agenda-gnss-full;
         }
-        @keyframes agenda-gnss-short {
-          0%, 27% { opacity: 1; transform: translateY(0); }
-          34%, 66% { opacity: 0; transform: translateY(-5px); }
-          73%, 100% { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes agenda-gnss-full {
-          0%, 31% { opacity: 0; transform: translateY(5px); }
-          38%, 62% { opacity: 1; transform: translateY(0); }
-          69%, 100% { opacity: 0; transform: translateY(-5px); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .agenda-gnss-short, .agenda-gnss-full { animation: none; }
-          .agenda-gnss-short { opacity: 1; }
-          .agenda-gnss-full { opacity: 0; }
+        .agenda-gnss-full > span {
+          display: inline-block;
         }
       `}</style>
     </section>
