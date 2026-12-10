@@ -36,8 +36,13 @@ export function Agenda({ replay }: { replay: number }) {
   return (
     <section aria-labelledby="agenda-title" style={{ position: "absolute", inset: 0 }}>
       <div style={{ position: "absolute", left: 122, top: 169, width: 578, fontFamily: F.sans }}>
-        <h1 id="agenda-title" style={{ ...bigType, fontSize: 92, margin: "0 0 8px" }}>
-          GPS
+        <h1
+          id="agenda-title"
+          aria-label="GNSS — Global Navigation Satellite System"
+          style={{ ...bigType, position: "relative", height: 110, margin: "0 0 8px", display: "flex", alignItems: "center" }}
+        >
+          <span className="agenda-gnss-short" aria-hidden="true">GNSS</span>
+          <span className="agenda-gnss-full" aria-hidden="true">Global Navigation Satellite System</span>
         </h1>
         <p id="agenda-label" style={{ margin: "0 0 9px", fontSize: 18, color: C.ink2 }}>
           Ablauf
@@ -97,6 +102,44 @@ export function Agenda({ replay }: { replay: number }) {
           <circle cx={receiver.x} cy={receiver.y} r={5.5} fill={C.orange} />
         </g>
       </svg>
+
+      <style>{`
+        .agenda-gnss-short,
+        .agenda-gnss-full {
+          position: absolute;
+          left: 0;
+          white-space: nowrap;
+          animation-duration: 8s;
+          animation-timing-function: ease-in-out;
+          animation-iteration-count: infinite;
+        }
+        .agenda-gnss-short {
+          font-size: 92px;
+          line-height: 1;
+          animation-name: agenda-gnss-short;
+        }
+        .agenda-gnss-full {
+          font-size: 25px;
+          line-height: 1.2;
+          letter-spacing: -0.02em;
+          animation-name: agenda-gnss-full;
+        }
+        @keyframes agenda-gnss-short {
+          0%, 27% { opacity: 1; transform: translateY(0); }
+          34%, 66% { opacity: 0; transform: translateY(-5px); }
+          73%, 100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes agenda-gnss-full {
+          0%, 31% { opacity: 0; transform: translateY(5px); }
+          38%, 62% { opacity: 1; transform: translateY(0); }
+          69%, 100% { opacity: 0; transform: translateY(-5px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .agenda-gnss-short, .agenda-gnss-full { animation: none; }
+          .agenda-gnss-short { opacity: 1; }
+          .agenda-gnss-full { opacity: 0; }
+        }
+      `}</style>
     </section>
   );
 }
